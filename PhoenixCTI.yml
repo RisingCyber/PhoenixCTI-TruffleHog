@@ -1,0 +1,47 @@
+title: PhoenixCTI - AWS STS GetCallerIdentity Enumeration Via TruffleHog
+id: 9b1b8e9b-0a5d-4af1-9d2f-4c4b6e7c2c9d
+status: experimental
+description: |
+  Detects the use of TruffleHog for AWS credential validation by identifying
+  GetCallerIdentity API calls where the userAgent indicates TruffleHog.
+  Threat actors leverage TruffleHog to enumerate and validate exposed AWS keys.
+  Successful exploitation allows threat actors to confirm the validity of
+  compromised AWS credentials, facilitating further unauthorized access and
+  actions within the AWS environment.
+  Associated with the TeamPCP supply chain campaign (March 2026).
+author: PhoenixCTI
+date: 2026-04-01
+modified: 2026-04-01
+references:
+  - https://www.rapid7.com/blog/post/tr-crimson-collective-a-new-threat-group-observed-operating-in-the-cloud/
+  - https://docs.aws.amazon.com/STS/latest/APIReference/API_GetCallerIdentity.html
+  - https://github.com/trufflesecurity/trufflehog
+  - https://securitylabs.datadoghq.com/articles/litellm-compromised-pypi-teampcp-supply-chain-campaign/
+  - https://www.microsoft.com/en-us/security/blog/2026/03/24/detecting-investigating-defending-against-trivy-supply-chain-compromise/
+tags:
+  - attack.discovery
+  - attack.credential_access
+  - attack.t1087.004
+  - attack.t1555
+  - attack.t1003
+logsource:
+  product: aws
+  service: cloudtrail
+detection:
+  selection_trufflehog:
+    eventSource: 'sts.amazonaws.com'
+    eventName: 'GetCallerIdentity'
+    userAgent|contains: 'TruffleHog'
+  selection_kali:
+    eventSource: 'sts.amazonaws.com'
+    eventName: 'GetCallerIdentity'
+    userAgent|contains: 'kali'
+  condition: selection_trufflehog or selection_kali
+falsepositives:
+  - Legitimate internal security scanning or key validation that intentionally
+    uses TruffleHog. Authorize and filter known scanner roles, IP ranges, or
+    assumed roles as needed.
+  - Internal penetration testing teams running Kali Linux.
+  - Use the TruffleHog --user-agent-suffix flag (e.g. TruffleHog InternalScan)
+    to distinguish sanctioned scans from external threats.
+level: medium
